@@ -30,7 +30,7 @@ architecture tb of tb_instruction_decoder is
     signal   branch        : std_logic;
     signal   jump          : std_logic;
     signal   jalr_flag     : std_logic;
-    signal   unknown_instr : std_logic;
+    signal   unknown_instr : std_logic_vector(31 downto 0);
     signal   load_type     : std_logic_vector(2 downto 0);
     signal   store_type    : std_logic_vector(2 downto 0);
     signal   check_sig     : natural   := 0;
@@ -55,7 +55,7 @@ architecture tb of tb_instruction_decoder is
             branch        : out   std_logic;
             jump          : out   std_logic;
             jalr_flag     : out   std_logic;
-            unknown_instr : out   std_logic;
+            unknown_instr : out   std_logic_vector(31 downto 0);
             load_type     : out   std_logic_vector(2 downto 0);
             store_type    : out   std_logic_vector(2 downto 0)
         );
@@ -122,7 +122,7 @@ begin
                 check_equal(branch, '0');
                 check_equal(jump, '0');
                 check_equal(jalr_flag, '0');
-                check_equal(unknown_instr, '0');
+                check_equal(unknown_instr, std_logic_vector(to_unsigned(0, 32)));
                 check_equal(load_type, std_logic_vector(to_signed(0, 3)));
                 check_equal(store_type, std_logic_vector(to_signed(0, 3)));
                 check_sig   <= 1;
@@ -149,7 +149,7 @@ begin
                 check_equal(branch, '0');
                 check_equal(jump, '0');
                 check_equal(jalr_flag, '0');
-                check_equal(unknown_instr, '0');
+                check_equal(unknown_instr, std_logic_vector(to_unsigned(0, 32)));
                 check_equal(load_type, std_logic_vector(to_signed(0, 3)));
                 check_equal(store_type, std_logic_vector(to_signed(0, 3)));
                 check_sig   <= 1;
@@ -176,7 +176,7 @@ begin
                 check_equal(branch, '0');
                 check_equal(jump, '0');
                 check_equal(jalr_flag, '0');
-                check_equal(unknown_instr, '0');
+                check_equal(unknown_instr, std_logic_vector(to_unsigned(0, 32)));
                 check_equal(load_type, std_logic_vector(to_signed(0, 3)));
                 check_equal(store_type, std_logic_vector(to_signed(0, 3)));
                 check_sig   <= 1;
@@ -203,7 +203,7 @@ begin
                 check_equal(branch, '0');
                 check_equal(jump, '0');
                 check_equal(jalr_flag, '0');
-                check_equal(unknown_instr, '0');
+                check_equal(unknown_instr, std_logic_vector(to_unsigned(0, 32)));
                 check_equal(load_type, std_logic_vector(to_signed(2, 3)));
                 check_equal(store_type, std_logic_vector(to_signed(0, 3)));
                 check_sig   <= 1;
@@ -231,7 +231,7 @@ begin
                 check_equal(branch, '0');
                 check_equal(jump, '0');
                 check_equal(jalr_flag, '0');
-                check_equal(unknown_instr, '0');
+                check_equal(unknown_instr, std_logic_vector(to_unsigned(0, 32)));
                 check_equal(load_type, std_logic_vector(to_signed(0, 3)));
                 check_equal(store_type, std_logic_vector(to_signed(2, 3)));
                 check_sig   <= 1;
@@ -259,7 +259,7 @@ begin
                 check_equal(branch, '1');
                 check_equal(jump, '0');
                 check_equal(jalr_flag, '0');
-                check_equal(unknown_instr, '0');
+                check_equal(unknown_instr, std_logic_vector(to_unsigned(0, 32)));
                 check_equal(load_type, std_logic_vector(to_signed(0, 3)));
                 check_equal(store_type, std_logic_vector(to_signed(0, 3)));
                 check_sig   <= 1;
@@ -287,7 +287,7 @@ begin
                 check_equal(branch, '0');
                 check_equal(jump, '1');
                 check_equal(jalr_flag, '0');
-                check_equal(unknown_instr, '0');
+                check_equal(unknown_instr, std_logic_vector(to_unsigned(0, 32)));
                 check_equal(load_type, std_logic_vector(to_signed(0, 3)));
                 check_equal(store_type, std_logic_vector(to_signed(0, 3)));
                 check_sig   <= 1;
@@ -314,7 +314,7 @@ begin
                 check_equal(branch, '0');
                 check_equal(jump, '1');
                 check_equal(jalr_flag, '1');
-                check_equal(unknown_instr, '0');
+                check_equal(unknown_instr, std_logic_vector(to_unsigned(0, 32)));
                 check_equal(load_type, std_logic_vector(to_signed(0, 3)));
                 check_equal(store_type, std_logic_vector(to_signed(0, 3)));
                 check_sig   <= 1;
@@ -341,7 +341,7 @@ begin
                 check_equal(branch, '0');
                 check_equal(jump, '0');
                 check_equal(jalr_flag, '0');
-                check_equal(unknown_instr, '0');
+                check_equal(unknown_instr, std_logic_vector(to_unsigned(0, 32)));
                 check_equal(load_type, std_logic_vector(to_signed(0, 3)));
                 check_equal(store_type, std_logic_vector(to_signed(0, 3)));
                 check_sig   <= 1;
@@ -368,7 +368,7 @@ begin
                 check_equal(branch, '0');
                 check_equal(jump, '0');
                 check_equal(jalr_flag, '0');
-                check_equal(unknown_instr, '0');
+                check_equal(unknown_instr, std_logic_vector(to_unsigned(0, 32)));
                 check_equal(load_type, std_logic_vector(to_signed(0, 3)));
                 check_equal(store_type, std_logic_vector(to_signed(0, 3)));
                 check_sig   <= 1;
@@ -395,7 +395,7 @@ begin
                 check_equal(branch, '0');
                 check_equal(jump, '0');
                 check_equal(jalr_flag, '0');
-                check_equal(unknown_instr, '1');
+                check_equal(unknown_instr, std_logic_vector(to_unsigned(1, 32)));
                 check_equal(load_type, std_logic_vector(to_signed(0, 3)));
                 check_equal(store_type, std_logic_vector(to_signed(0, 3)));
                 check_sig   <= 1;

@@ -23,7 +23,7 @@ architecture tb of tb_data_memory is
     signal   write_back_enable    : std_logic                     := '0';
     signal   halt                 : std_logic                     := '0';
     signal   store_type           : std_logic_vector(2 downto 0)  := (others => '0');
-    signal   mem_access_err       : std_logic                     := '0';
+    signal   mem_access_err       : std_logic_vector(31 downto 0) := (others => '0');
     signal   output               : std_logic_vector(31 downto 0) := (others => '0');
     signal   check_sig            : natural                       := 0;
     constant CLK_PERIOD           : time                          := 2 us;
@@ -42,7 +42,7 @@ architecture tb of tb_data_memory is
             write_back_enable    : in    std_logic;
             halt                 : in    std_logic;
             store_type           : in    std_logic_vector(2 downto 0);
-            mem_access_err       : out   std_logic;
+            mem_access_err       : out   std_logic_vector(31 downto 0);
             output               : out   std_logic_vector(31 downto 0)
         );
     end component data_memory;
@@ -96,7 +96,7 @@ begin
                 write_data        <= std_logic_vector(to_signed(123, 32));
                 wait for CLK_PERIOD * 2;
                 check_equal(output, std_logic_vector(to_signed(0, 32)));
-                check_equal(mem_access_err, '0');
+                check_equal(mem_access_err, std_logic_vector(to_signed(0, 32)));
                 check_sig         <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_outputs_are_zero_if_halt_is_enabled") then
@@ -111,7 +111,7 @@ begin
                 write_data        <= std_logic_vector(to_signed(123, 32));
                 wait for CLK_PERIOD * 2;
                 check_equal(output, std_logic_vector(to_signed(0, 32)));
-                check_equal(mem_access_err, '0');
+                check_equal(mem_access_err, std_logic_vector(to_signed(0, 32)));
                 check_sig         <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_address_check_fail") then
@@ -128,7 +128,7 @@ begin
                 wait for CLK_PERIOD * 2;
                 reset                <= '0';
                 wait for CLK_PERIOD * 2;
-                check_equal(mem_access_err, '1');
+                check_equal(mem_access_err, std_logic_vector(to_unsigned(2, 32)));
                 check_sig            <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_address_check_pass") then
@@ -145,7 +145,7 @@ begin
                 wait for CLK_PERIOD * 2;
                 reset                <= '0';
                 wait for CLK_PERIOD * 2;
-                check_equal(mem_access_err, '0');
+                check_equal(mem_access_err, std_logic_vector(to_unsigned(0, 32)));
                 check_sig            <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_read_data") then
@@ -164,7 +164,7 @@ begin
                 reset                <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(output, std_logic_vector(to_signed(100, 32)));
-                check_equal(mem_access_err, '0');
+                check_equal(mem_access_err, std_logic_vector(to_unsigned(0, 32)));
                 check_equal(temp_mem, std_logic_vector(to_signed(100, 32)));
                 check_sig            <= 1;
                 info("===== TEST CASE FINISHED =====");
@@ -184,7 +184,7 @@ begin
                 write_enable      <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(data_mem(6), std_logic_vector(to_signed(500160, 32)));
-                check_equal(mem_access_err, '0');
+                check_equal(mem_access_err, std_logic_vector(to_unsigned(0, 32)));
                 check_sig         <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_write_data_sb") then
@@ -206,7 +206,7 @@ begin
                 write_enable      <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(data_mem(6), std_logic_vector(to_signed(964288, 32)));
-                check_equal(mem_access_err, '0');
+                check_equal(mem_access_err, std_logic_vector(to_unsigned(0, 32)));
                 check_sig         <= 1;
             elsif run("test_write_data_sh") then
                 info("--------------------------------------------------------------------------------");
@@ -228,7 +228,7 @@ begin
                 write_enable      <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(data_mem(6), std_logic_vector(to_signed(958912, 32)));
-                check_equal(mem_access_err, '0');
+                check_equal(mem_access_err, std_logic_vector(to_unsigned(0, 32)));
                 check_sig         <= 1;
                 info("===== TEST CASE FINISHED =====");
             end if;

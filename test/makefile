@@ -17,7 +17,8 @@ STYLE_CHECK_FILES = \
 	tb_riscv.vhd \
 	tb_clk_div.vhd \
 	tb_writeback_mux.vhd \
-	tb_uart.vhd
+	tb_uart.vhd \
+	tb_status_register.vhd
 
 sta:
 	@echo "Running ruff check..."
@@ -35,3 +36,4 @@ check:
 
 clean:
 	@rm -rf vunit_out
+	@rm -rf __pycache__

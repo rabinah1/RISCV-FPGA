@@ -2,6 +2,7 @@ library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 use work.arithmetic_pkg.all;
+use work.error_types_package.all;
 
 entity data_memory is
     port (
@@ -15,7 +16,7 @@ entity data_memory is
         write_back_enable    : in    std_logic;
         halt                 : in    std_logic;
         store_type           : in    std_logic_vector(2 downto 0);
-        mem_access_err       : out   std_logic;
+        mem_access_err       : out   std_logic_vector(31 downto 0);
         output               : out   std_logic_vector(31 downto 0)
     );
 end entity data_memory;
@@ -57,15 +58,17 @@ begin
     begin
 
         if (reset = '1' or halt = '1') then
-            mem_access_err <= '0';
+            mem_access_err <= (others => '0');
             output         <= (others => '0');
             address_words  := (others => '0');
         elsif (rising_edge(clk)) then
             address_words := byte_addr_to_word_addr(address_bytes);
             if (load_enable = '1' and state_machine_enable = '1') then
                 if (to_integer(signed(address_words)) >= DATA_MEMORY_SIZE_WORDS) then
-                    mem_access_err <= '1';
+                    mem_access_err <= INVALID_MEM_ADDR;
                     address_words  := (others => '0');
+                else
+                    mem_access_err <= (others => '0');
                 end if;
                 output <= data_mem(to_integer(signed(address_words)));
             end if;
@@ -83,7 +86,8 @@ begin
             address_words := (others => '0');
         elsif (rising_edge(clk)) then
             address_words := byte_addr_to_word_addr(address_bytes);
-            if (write_enable = '1' and write_back_enable = '1' and mem_access_err = '0') then
+            if (write_enable = '1' and write_back_enable = '1' and
+                mem_access_err = std_logic_vector(to_unsigned(0, 32))) then
                 if (store_type = "010") then
                     data_mem(to_integer(signed(address_words))) <= write_data;
                 elsif (store_type = "000") then

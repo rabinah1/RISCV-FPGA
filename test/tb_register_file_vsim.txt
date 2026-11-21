@@ -12,6 +12,6 @@ sim:/tb_register_file/halt \
 sim:/tb_register_file/reg_out_1 \
 sim:/tb_register_file/reg_out_2 \
 sim:/tb_register_file/reg_out_uart \
-sim:/tb_register_file/address_out_uart \
+sim:/tb_register_file/address_out_uart_words \
 sim:/tb_register_file/reg_dump_start
 run 100ms

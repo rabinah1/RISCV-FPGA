@@ -5,24 +5,25 @@ use work.uart_package.all;
 
 entity uart is
     port (
-        clk                   : in    std_logic;
-        reset                 : in    std_logic;
-        data_in               : in    std_logic;
-        data_from_reg_file    : in    std_logic_vector(31 downto 0);
-        address_from_reg_file : in    std_logic_vector(5 downto 0);
-        reg_dump_start        : in    std_logic;
-        data_out              : out   std_logic;
-        halt                  : out   std_logic;
-        write_trig            : out   std_logic;
-        trig_reg_dump         : out   std_logic;
-        data_to_imem          : out   std_logic_vector(31 downto 0);
-        address               : out   std_logic_vector(31 downto 0)
+        clk                         : in    std_logic;
+        reset                       : in    std_logic;
+        data_in                     : in    std_logic;
+        data_from_reg_file          : in    std_logic_vector(31 downto 0);
+        address_from_reg_file_words : in    std_logic_vector(5 downto 0);
+        reg_dump_start              : in    std_logic;
+        status_reg                  : in    std_logic_vector(31 downto 0);
+        data_out                    : out   std_logic;
+        halt                        : out   std_logic;
+        write_trig                  : out   std_logic;
+        trig_reg_dump               : out   std_logic;
+        data_to_imem                : out   std_logic_vector(31 downto 0);
+        address_words               : out   std_logic_vector(31 downto 0)
     );
 end entity uart;
 
 architecture rtl of uart is
 
-    type memory is array(31 downto 0) of std_logic_vector(31 downto 0);
+    type memory is array(32 downto 0) of std_logic_vector(31 downto 0);
 
     constant PACKET_SIZE             : integer                                    := 8;
     constant PACKETS_PER_INSTRUCTION : integer                                    := 4;
@@ -64,11 +65,119 @@ begin
 
         variable bit_idx : integer range 0 to 8 := 0;
 
+        procedure wait_for_data is
+        begin
+
+            rx_next_state <= idle;
+            rx_cycle      <= 0;
+            bit_idx       := 0;
+            if (imem_idx = PACKETS_PER_INSTRUCTION) then
+                imem_idx          <= 0;
+                write_trig        <= '1';
+                increment_address <= '1';
+            end if;
+            if (halt_counter > 0) then
+                trig_reg_dump <= '0';
+                halt_counter  <= halt_counter - 1;
+                if (control_byte = '0') then
+                    halt <= '1';
+                    if (halt_counter < 95) then
+                        write_trig <= '0';
+                    end if;
+                end if;
+            else
+                data_to_imem      <= (others => '0');
+                imem_idx          <= 0;
+                increment_address <= '0';
+                halt              <= '0';
+                write_trig        <= '0';
+                control_byte      <= '1';
+                packet            <= (others => '0');
+                address_words     <= (others => '0');
+                delay_counter     <= 0;
+                if (reg_dump_hold_counter > 0) then
+                    trig_reg_dump         <= '1';
+                    reg_dump_hold_counter <= reg_dump_hold_counter - 1;
+                else
+                    trig_reg_dump <= '0';
+                end if;
+            end if;
+
+        end procedure wait_for_data;
+
+        procedure process_control_byte is
+        begin
+
+            if (packet = ACTIVATE_REG_DUMP) then
+                if (delay_counter < 500000) then
+                    -- Sleep for 1 second to ensure that Python
+                    -- host is ready to start reading.
+                    delay_counter <= delay_counter + 1;
+                    rx_next_state <= stop;
+                else
+                    reg_dump_hold_counter <= RX_REG_DUMP_WAIT_CYCLES;
+                    control_byte          <= '1';
+                    rx_next_state         <= idle;
+                    rx_cycle              <= 0;
+                end if;
+            else
+                control_byte  <= '0';
+                rx_next_state <= idle;
+                rx_cycle      <= 0;
+            end if;
+
+        end procedure process_control_byte;
+
+        procedure process_data_byte is
+        begin
+
+            rx_cycle      <= 0;
+            rx_next_state <= idle;
+            if (imem_idx = 0) then
+                data_to_imem(7 downto 0) <= packet;
+                imem_idx                 <= 1;
+            elsif (imem_idx = 1) then
+                data_to_imem(15 downto 8) <= packet;
+                imem_idx                  <= 2;
+            elsif (imem_idx = 2) then
+                data_to_imem(23 downto 16) <= packet;
+                imem_idx                   <= 3;
+            elsif (imem_idx = 3) then
+                data_to_imem(31 downto 24) <= packet;
+                imem_idx                   <= 4;
+            end if;
+
+        end procedure process_data_byte;
+
+        procedure process_data_bit is
+        begin
+
+            if (bit_idx = 0) then
+                if (rx_cycle < CYCLES_PER_SAMPLE_FIRST) then
+                    rx_cycle <= rx_cycle + 1;
+                else
+                    rx_cycle        <= 0;
+                    packet(bit_idx) <= data_in;
+                    bit_idx         := bit_idx + 1;
+                end if;
+            else
+                if (rx_cycle <= CYCLES_PER_SAMPLE) then
+                    rx_cycle <= rx_cycle + 1;
+                else
+                    rx_cycle        <= 0;
+                    packet(bit_idx) <= data_in;
+                    bit_idx         := bit_idx + 1;
+                end if;
+            end if;
+            rx_next_state <= data;
+
+        end procedure process_data_bit;
+
     begin
 
         if (reset = '1') then
             data_to_imem          <= (others => '0');
-            address               <= (others => '0');
+            address_words         <= (others => '0');
             write_trig            <= '0';
             halt                  <= '0';
             packet                <= (others => '0');
@@ -89,38 +198,7 @@ begin
                 when idle =>
 
                     if (data_in = '1') then
-                        rx_next_state <= idle;
-                        rx_cycle      <= 0;
-                        bit_idx       := 0;
-                        if (imem_idx = PACKETS_PER_INSTRUCTION) then
-                            imem_idx          <= 0;
-                            write_trig        <= '1';
-                            increment_address <= '1';
-                        end if;
-                        if (halt_counter > 0) then
-                            halt_counter <= halt_counter - 1;
-                            if (control_byte = '0') then
-                                halt <= '1';
-                                if (halt_counter < 95) then
-                                    write_trig <= '0';
-                                end if;
-                            end if;
-                        else
-                            data_to_imem      <= (others => '0');
-                            imem_idx          <= 0;
-                            increment_address <= '0';
-                            halt              <= '0';
-                            write_trig        <= '0';
-                            control_byte      <= '1';
-                            packet            <= (others => '0');
-                            address           <= (others => '0');
-                            delay_counter     <= 0;
-                            if (reg_dump_hold_counter > 0) then
-                                reg_dump_hold_counter <= reg_dump_hold_counter - 1;
-                            else
-                                trig_reg_dump <= '0';
-                            end if;
-                        end if;
+                        wait_for_data;
                     else
                         rx_next_state <= start;
                     end if;
@@ -132,34 +210,19 @@ begin
                     bit_idx       := 0;
                     write_trig    <= '0';
                     halt_counter  <= RX_HALT_CYCLES;
+                    trig_reg_dump <= '0';
                     if (increment_address = '1') then
-                        address           <= std_logic_vector(unsigned(address) + to_unsigned(1, 32));
+                        address_words     <= std_logic_vector(unsigned(address_words) + to_unsigned(1, 32));
                         increment_address <= '0';
                     end if;
 
                 when data =>
 
-                    write_trig   <= '0';
-                    halt_counter <= RX_HALT_CYCLES;
+                    write_trig    <= '0';
+                    halt_counter  <= RX_HALT_CYCLES;
+                    trig_reg_dump <= '0';
                     if (bit_idx < PACKET_SIZE) then
-                        if (bit_idx = 0) then
-                            if (rx_cycle < CYCLES_PER_SAMPLE_FIRST) then
-                                rx_cycle <= rx_cycle + 1;
-                            else
-                                rx_cycle        <= 0;
-                                packet(bit_idx) <= data_in;
-                                bit_idx         := bit_idx + 1;
-                            end if;
-                        else
-                            if (rx_cycle <= CYCLES_PER_SAMPLE) then
-                                rx_cycle <= rx_cycle + 1;
-                            else
-                                rx_cycle        <= 0;
-                                packet(bit_idx) <= data_in;
-                                bit_idx         := bit_idx + 1;
-                            end if;
-                        end if;
-                        rx_next_state <= data;
+                        process_data_bit;
                     else
                         rx_next_state <= stop;
                     end if;
@@ -170,46 +233,15 @@ begin
                     bit_idx           := 0;
                     increment_address <= '0';
                     halt_counter      <= RX_HALT_CYCLES;
+                    trig_reg_dump     <= '0';
                     if (rx_cycle < CYCLES_PER_SAMPLE) then
                         rx_cycle      <= rx_cycle + 1;
                         rx_next_state <= stop;
                     else
                         if (control_byte = '1') then
-                            if (packet = ACTIVATE_REG_DUMP) then
-                                if (delay_counter < 500000) then
-                                    -- Sleep for 1 second to ensure that Python
-                                    -- host is ready to start reading.
-                                    delay_counter <= delay_counter + 1;
-                                    rx_next_state <= stop;
-                                else
-                                    trig_reg_dump         <= '1';
-                                    reg_dump_hold_counter <= RX_REG_DUMP_WAIT_CYCLES;
-                                    control_byte          <= '1';
-                                    rx_next_state         <= idle;
-                                    rx_cycle              <= 0;
-                                end if;
-                            else
-                                trig_reg_dump <= '0';
-                                control_byte  <= '0';
-                                rx_next_state <= idle;
-                                rx_cycle      <= 0;
-                            end if;
+                            process_control_byte;
                         else
-                            rx_cycle      <= 0;
-                            rx_next_state <= idle;
-                            if (imem_idx = 0) then
-                                data_to_imem(7 downto 0) <= packet;
-                                imem_idx                 <= 1;
-                            elsif (imem_idx = 1) then
-                                data_to_imem(15 downto 8) <= packet;
-                                imem_idx                  <= 2;
-                            elsif (imem_idx = 2) then
-                                data_to_imem(23 downto 16) <= packet;
-                                imem_idx                   <= 3;
-                            elsif (imem_idx = 3) then
-                                data_to_imem(31 downto 24) <= packet;
-                                imem_idx                   <= 4;
-                            end if;
+                            process_data_byte;
                         end if;
                     end if;
 
@@ -300,7 +332,7 @@ begin
                             bit_idx  := 0;
                         end if;
                         tx_cycle <= 0;
-                        if (reg_idx > 31) then
+                        if (reg_idx > 32) then
                             tx_next_state <= idle;
                             reg_idx       := 0;
                         else
@@ -322,8 +354,9 @@ begin
             trig_uart_tx <= '0';
         elsif (falling_edge(clk)) then
             if (reg_dump_start = '1') then
-                regs(to_integer(unsigned(address_from_reg_file))) <= data_from_reg_file;
-                if (to_integer(unsigned(address_from_reg_file)) > 20) then
+                regs(32)                                                <= status_reg;
+                regs(to_integer(unsigned(address_from_reg_file_words))) <= data_from_reg_file;
+                if (to_integer(unsigned(address_from_reg_file_words)) > 20) then
                     trig_uart_tx <= '1';
                 end if;
             else

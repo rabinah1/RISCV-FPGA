@@ -4,21 +4,21 @@ use ieee.numeric_std.all;
 
 entity register_file is
     port (
-        clk              : in    std_logic;
-        reset            : in    std_logic;
-        enable           : in    std_logic;
-        rs1              : in    std_logic_vector(4 downto 0);
-        rs2              : in    std_logic_vector(4 downto 0);
-        rd               : in    std_logic_vector(4 downto 0);
-        write            : in    std_logic;
-        write_data       : in    std_logic_vector(31 downto 0);
-        trig_reg_dump    : in    std_logic;
-        halt             : in    std_logic;
-        reg_out_1        : out   std_logic_vector(31 downto 0);
-        reg_out_2        : out   std_logic_vector(31 downto 0);
-        reg_out_uart     : out   std_logic_vector(31 downto 0);
-        address_out_uart : out   std_logic_vector(5 downto 0);
-        reg_dump_start   : out   std_logic
+        clk                    : in    std_logic;
+        reset                  : in    std_logic;
+        enable                 : in    std_logic;
+        rs1                    : in    std_logic_vector(4 downto 0);
+        rs2                    : in    std_logic_vector(4 downto 0);
+        rd                     : in    std_logic_vector(4 downto 0);
+        write                  : in    std_logic;
+        write_data             : in    std_logic_vector(31 downto 0);
+        trig_reg_dump          : in    std_logic;
+        halt                   : in    std_logic;
+        reg_out_1              : out   std_logic_vector(31 downto 0);
+        reg_out_2              : out   std_logic_vector(31 downto 0);
+        reg_out_uart           : out   std_logic_vector(31 downto 0);
+        address_out_uart_words : out   std_logic_vector(5 downto 0);
+        reg_dump_start         : out   std_logic
     );
 end entity register_file;
 
@@ -56,22 +56,22 @@ begin
     begin
 
         if (reset = '1') then
-            reg_out_uart     <= (others => '0');
-            address_out_uart <= (others => '0');
-            addr_uart        := (others => '0');
-            reg_dump_start   <= '0';
-            temp             <= '0';
+            reg_out_uart           <= (others => '0');
+            address_out_uart_words <= (others => '0');
+            addr_uart              := (others => '0');
+            reg_dump_start         <= '0';
+            temp                   <= '0';
         elsif (trig_reg_dump = '1') then
             if (rising_edge(clk)) then
                 if (to_integer(unsigned(addr_uart)) = 0) then
                     temp <= '1';
                 end if;
                 if (to_integer(unsigned(addr_uart)) < 32 and temp = '1') then
-                    reg_dump_start   <= '1';
-                    reg_out_uart     <= regs(to_integer(unsigned(addr_uart)));
-                    address_out_uart <= addr_uart;
-                    temp             <= '1';
-                    addr_uart        := std_logic_vector(unsigned(addr_uart) + to_unsigned(1, 5));
+                    reg_dump_start         <= '1';
+                    reg_out_uart           <= regs(to_integer(unsigned(addr_uart)));
+                    address_out_uart_words <= addr_uart;
+                    temp                   <= '1';
+                    addr_uart              := std_logic_vector(unsigned(addr_uart) + to_unsigned(1, 5));
                 else
                     reg_dump_start <= '0';
                     if (to_integer(unsigned(addr_uart)) >= 32) then
@@ -80,11 +80,11 @@ begin
                 end if;
             end if;
         else
-            reg_out_uart     <= (others => '0');
-            address_out_uart <= (others => '0');
-            addr_uart        := (others => '0');
-            reg_dump_start   <= '0';
-            temp             <= '0';
+            reg_out_uart           <= (others => '0');
+            address_out_uart_words <= (others => '0');
+            addr_uart              := (others => '0');
+            reg_dump_start         <= '0';
+            temp                   <= '0';
         end if;
 
     end process reg_dump_process;

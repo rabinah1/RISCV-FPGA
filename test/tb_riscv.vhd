@@ -15,23 +15,19 @@ end entity tb_riscv;
 
 architecture tb of tb_riscv is
 
-    signal   clk            : std_logic := '0';
-    signal   reset          : std_logic := '0';
-    signal   data_in        : std_logic := '0';
-    signal   data_out       : std_logic := '0';
-    signal   mem_access_err : std_logic := '0';
-    signal   unknown_instr  : std_logic := '0';
-    signal   check_sig      : natural   := 0;
-    constant CLK_PERIOD     : time      := 20 ns;
+    signal   clk        : std_logic := '0';
+    signal   reset      : std_logic := '0';
+    signal   data_in    : std_logic := '0';
+    signal   data_out   : std_logic := '0';
+    signal   check_sig  : natural   := 0;
+    constant CLK_PERIOD : time      := 20 ns;
 
     component riscv is
         port (
-            clk            : in    std_logic;
-            reset          : in    std_logic;
-            data_in        : in    std_logic;
-            data_out       : out   std_logic;
-            mem_access_err : out   std_logic;
-            unknown_instr  : out   std_logic
+            clk      : in    std_logic;
+            reset    : in    std_logic;
+            data_in  : in    std_logic;
+            data_out : out   std_logic
         );
     end component riscv;
 
@@ -39,12 +35,10 @@ begin
 
     riscv_instance : component riscv
         port map (
-            clk            => clk,
-            reset          => reset,
-            data_in        => data_in,
-            data_out       => data_out,
-            mem_access_err => mem_access_err,
-            unknown_instr  => unknown_instr
+            clk      => clk,
+            reset    => reset,
+            data_in  => data_in,
+            data_out => data_out
         );
 
     clk_process : process is
@@ -62,18 +56,20 @@ begin
 
         type prog_memory is array(4095 downto 0) of std_logic_vector(31 downto 0);
 
-        alias    regs                is <<signal .tb_riscv.riscv_instance.register_file_unit.regs : reg_mem>>;
-        alias    prog_mem            is <<signal .tb_riscv.riscv_instance.program_memory_unit.prog_mem : prog_memory>>;
-        alias    data_mem            is <<signal .tb_riscv.riscv_instance.data_memory_unit.data_mem : data_memory>>;
-        alias    prog_mem_address_in is <<signal .tb_riscv.riscv_instance.program_memory_unit.address_in :
+        alias    regs                      is <<signal .tb_riscv.riscv_instance.register_file_unit.regs : reg_mem>>;
+        alias    prog_mem                  is <<signal .tb_riscv.riscv_instance.program_memory_unit.prog_mem :
+            prog_memory>>;
+        alias    data_mem                  is <<signal .tb_riscv.riscv_instance.data_memory_unit.data_mem :
+            data_memory>>;
+        alias    prog_mem_address_in_words is <<signal .tb_riscv.riscv_instance.program_memory_unit.address_in_words :
             std_logic_vector(31 downto 0)>>;
-        alias    halt                is <<signal .tb_riscv.riscv_instance.uart_unit.halt : std_logic>>;
-        alias    prog_mem_halt       is <<signal .tb_riscv.riscv_instance.program_memory_unit.halt : std_logic>>;
-        alias    pc_adder_halt       is <<signal .tb_riscv.riscv_instance.pc_adder_unit.halt : std_logic>>;
-        file     stimulus_file       : text open read_mode is input_file;
-        variable linein              : line;
-        variable binary_command      : std_logic_vector(31 downto 0);
-        variable address             : integer;
+        alias    halt                      is <<signal .tb_riscv.riscv_instance.uart_unit.halt : std_logic>>;
+        alias    prog_mem_halt             is <<signal .tb_riscv.riscv_instance.program_memory_unit.halt : std_logic>>;
+        alias    pc_adder_halt             is <<signal .tb_riscv.riscv_instance.pc_adder_unit.halt : std_logic>>;
+        file     stimulus_file             : text open read_mode is input_file;
+        variable linein                    : line;
+        variable binary_command            : std_logic_vector(31 downto 0);
+        variable address_words             : integer;
 
     begin
 
@@ -86,8 +82,8 @@ begin
                 info("--------------------------------------------------------------------------------");
                 info("TEST CASE: test_program_to_calculate_sum_of_1_and_2");
                 info("--------------------------------------------------------------------------------");
-                reset   <= '1';
-                address := 0;
+                reset         <= '1';
+                address_words := 0;
                 wait for CLK_PERIOD * 2;
 
                 while (not endfile(stimulus_file)) loop
@@ -96,8 +92,8 @@ begin
                         next;
                     else
                         read(linein, binary_command);
-                        prog_mem(address) <= force binary_command;
-                        address           := address + 1;
+                        prog_mem(address_words) <= force binary_command;
+                        address_words           := address_words + 1;
                         wait for CLK_PERIOD;
                     end if;
                 end loop;
@@ -107,7 +103,7 @@ begin
                 halt          <= force '0';
                 prog_mem_halt <= force '0';
                 pc_adder_halt <= force '0';
-                wait until prog_mem_address_in = std_logic_vector(to_signed(0, 32));
+                wait until prog_mem_address_in_words = std_logic_vector(to_signed(0, 32));
                 check_equal(regs(10), std_logic_vector(to_signed(37, 32)));
                 check_sig     <= 1;
                 info("===== TEST CASE FINISHED =====");

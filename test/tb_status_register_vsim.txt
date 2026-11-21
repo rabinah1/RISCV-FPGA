@@ -1,0 +1,7 @@
+add wave \
+sim:/tb_status_register/clk \
+sim:/tb_status_register/reset \
+sim:/tb_status_register/halt \
+sim:/tb_status_register/input \
+sim:/tb_status_register/output
+run 100ms

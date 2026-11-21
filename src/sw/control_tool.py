@@ -10,7 +10,7 @@ from typing import Dict
 SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
 BAUD_RATE = 9600
 NUM_OF_REGS = 32
-NUM_OF_BYTES = 128
+NUM_OF_BYTES = 132
 WORD_LENGTH = 32
 SERIAL_TIMEOUT = 5
 MAX_PC_STALL_COUNT = 10
@@ -34,7 +34,7 @@ PROGRAMS = [
 ]
 
 
-def _parse_args() -> argparse.Namespace:
+def _parse_args(args=None) -> argparse.Namespace:
     descr = """
 This script can be used to interact with the implemented CPU.
 """
@@ -42,6 +42,8 @@ This script can be used to interact with the implemented CPU.
         description=descr, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     subparsers = parser.add_subparsers(dest="command")
+
+    parser.add_argument("--verbose", action="store_true", help="Enable more verbose logging.")
 
     load_parser = subparsers.add_parser(
         "load_prog", help="Load a program binary to the program memory."
@@ -84,24 +86,45 @@ This script can be used to interact with the implemented CPU.
     hw_test_parser.add_argument(
         "--print_result", action="store_true", help="Print the register values."
     )
-    args = parser.parse_args()
+    args = parser.parse_args(args)
 
     return args
 
 
+def _read_file_and_check_errors(binary: str) -> str:
+    try:
+        with open(binary, "rb") as f:
+            data = f.read()
+    except FileNotFoundError:
+        print(f"Error: The file {binary} was not found")
+        return ""
+    except Exception as e:
+        print(f"An unexpected error occurred when opening file {binary}: {e}")
+        return ""
+
+    return data
+
+
 def _load_prog(args: argparse.Namespace) -> None:
-    with open(args.binary, "rb") as f:
-        data = f.read()
+    data = _read_file_and_check_errors(args.binary)
+    if not data:
+        return
 
     try:
         ser = serial.Serial(args.serial_port, BAUD_RATE, timeout=SERIAL_TIMEOUT)
     except serial.SerialException as e:
-        print(f"Serial communication error when loading program: {e}")
+        print(f"Serial communication error when loading program {args.binary}: {e}")
         return
     ser.reset_output_buffer()
-    ser.write(bytes([UART_WRITE_TRIG]) + data)
+    num_bytes = ser.write(bytes([UART_WRITE_TRIG]) + data)
+    if args.verbose:
+        print(f"Wrote {num_bytes} bytes when loading {args.binary}")
     ser.flush()
     ser.close()
+    if args.verbose:
+        print(f"Successfully loaded {args.binary}")
+
+    return
 
 
 def _print_registers(registers: Dict[str, int]) -> None:
@@ -126,13 +149,15 @@ def _bytes_to_register(bytes_data: list[int], reg_index: int) -> int:
     return _twos_complement(reg_value)
 
 
-def _read_regs(serial_port: str, print_result: bool) -> Dict[str, int]:
+def _read_regs(serial_port: str, print_result: bool, verbose: bool) -> tuple(Dict[str, int], int):
     try:
         ser = serial.Serial(serial_port, BAUD_RATE, timeout=SERIAL_TIMEOUT)
     except serial.SerialException as e:
         print(f"Serial communication error when reading registers: {e}")
-        return {}
-    ser.write(bytes([UART_READ_TRIG]))
+        return {}, 0
+    num_bytes = ser.write(bytes([UART_READ_TRIG]))
+    if verbose:
+        print(f"Wrote {num_bytes} for triggering register dumping")
     regs = ser.read(NUM_OF_BYTES)
     regs = [i for i in regs]
     reg_values = {}
@@ -141,18 +166,21 @@ def _read_regs(serial_port: str, print_result: bool) -> Dict[str, int]:
             f"Something went wrong with fetching the registers: received {len(regs)} bytes, "
             f"expected {NUM_OF_BYTES}."
         )
-        return reg_values
+        return reg_values, 0
     reg_values = {f"x{idx}": _bytes_to_register(regs, idx) for idx in range(0, NUM_OF_REGS)}
+    status_reg = _bytes_to_register(regs, 32)
     ser.close()
     if print_result:
         _print_registers(reg_values)
+        print(f"Status register: {status_reg}")
 
-    return reg_values
+    return reg_values, status_reg
 
 
 def _simulate(binary: str, trace: bool, print_result: bool) -> Dict[str, int]:
-    with open(binary, "rb") as f:
-        data = f.read()
+    data = _read_file_and_check_errors(binary)
+    if not data:
+        return
 
     rv = tinyrv.sim(xlen=WORD_LENGTH)
     rv.pc = 0x0
@@ -178,14 +206,14 @@ def _simulate(binary: str, trace: bool, print_result: bool) -> Dict[str, int]:
 def _test_hw_one(args: argparse.Namespace) -> None:
     print(f"Loading binary {args.binary} to the board...")
     _load_prog(args)
-    sleep(4)
+    sleep(3)
     print("Dumping register file contents from the board...")
-    hw_result = _read_regs(args.serial_port, args.print_result)
+    hw_result, status_reg = _read_regs(args.serial_port, args.print_result, args.verbose)
     sleep(1)
     print("Running simulation...")
     simulation_result = _simulate(args.binary, False, args.print_result)
 
-    if hw_result == simulation_result:
+    if hw_result == simulation_result and status_reg == 0:
         print("**************************************************************")
         print(f"Tests passed for {args.binary}")
         print("**************************************************************\n")
@@ -195,6 +223,8 @@ def _test_hw_one(args: argparse.Namespace) -> None:
         print("**************************************************************")
         print("Registers dumped from HW:")
         print(hw_result)
+        print("Status register:")
+        print(status_reg)
         print("Registers based on reference model:")
         print(simulation_result)
         print("\n")
@@ -216,7 +246,7 @@ def main():
     if args.command == "load_prog":
         _load_prog(args)
     elif args.command == "read_regs":
-        _read_regs(args.serial_port, True)
+        _read_regs(args.serial_port, True, args.verbose)
     elif args.command == "simulate":
         _simulate(args.binary, args.trace, True)
     elif args.command == "test_hw":

@@ -23,7 +23,9 @@ STYLE_CHECK_FILES = \
 	arithmetic_pkg.vhd \
 	mux_2_inputs_latch.vhd \
 	uart_package.vhd \
-	clk_div.vhd
+	clk_div.vhd \
+	error_types_package.vhd \
+	status_register.vhd
 
 FILES_TO_REMOVE = \
 	db \

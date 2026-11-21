@@ -14,29 +14,31 @@ end entity tb_alu;
 
 architecture tb of tb_alu is
 
-    signal   clk        : std_logic                     := '0';
-    signal   reset      : std_logic                     := '0';
-    signal   enable     : std_logic                     := '0';
-    signal   input_1    : std_logic_vector(31 downto 0) := (others => '0');
-    signal   input_2    : std_logic_vector(31 downto 0) := (others => '0');
-    signal   pc_in      : std_logic_vector(31 downto 0) := (others => '0');
-    signal   operator   : std_logic_vector(16 downto 0) := (others => '0');
-    signal   halt       : std_logic                     := '0';
-    signal   result     : std_logic_vector(31 downto 0) := (others => '0');
-    signal   check_sig  : natural                       := 0;
-    constant CLK_PERIOD : time                          := 2 us;
+    signal   clk          : std_logic                     := '0';
+    signal   reset        : std_logic                     := '0';
+    signal   enable       : std_logic                     := '0';
+    signal   input_1      : std_logic_vector(31 downto 0) := (others => '0');
+    signal   input_2      : std_logic_vector(31 downto 0) := (others => '0');
+    signal   pc_in_words  : std_logic_vector(31 downto 0) := (others => '0');
+    signal   operator     : std_logic_vector(16 downto 0) := (others => '0');
+    signal   halt         : std_logic                     := '0';
+    signal   result       : std_logic_vector(31 downto 0) := (others => '0');
+    signal   unknown_oper : std_logic_vector(31 downto 0) := (others => '0');
+    signal   check_sig    : natural                       := 0;
+    constant CLK_PERIOD   : time                          := 2 us;
 
     component alu is
         port (
-            clk      : in    std_logic;
-            reset    : in    std_logic;
-            enable   : in    std_logic;
-            input_1  : in    std_logic_vector(31 downto 0);
-            input_2  : in    std_logic_vector(31 downto 0);
-            pc_in    : in    std_logic_vector(31 downto 0);
-            operator : in    std_logic_vector(16 downto 0);
-            halt     : in    std_logic;
-            result   : out   std_logic_vector(31 downto 0)
+            clk          : in    std_logic;
+            reset        : in    std_logic;
+            enable       : in    std_logic;
+            input_1      : in    std_logic_vector(31 downto 0);
+            input_2      : in    std_logic_vector(31 downto 0);
+            pc_in_words  : in    std_logic_vector(31 downto 0);
+            operator     : in    std_logic_vector(16 downto 0);
+            halt         : in    std_logic;
+            result       : out   std_logic_vector(31 downto 0);
+            unknown_oper : out   std_logic_vector(31 downto 0)
         );
     end component alu;
 
@@ -44,15 +46,16 @@ begin
 
     alu_instance : component alu
         port map (
-            clk      => clk,
-            reset    => reset,
-            enable   => enable,
-            input_1  => input_1,
-            input_2  => input_2,
-            pc_in    => pc_in,
-            operator => operator,
-            halt     => halt,
-            result   => result
+            clk          => clk,
+            reset        => reset,
+            enable       => enable,
+            input_1      => input_1,
+            input_2      => input_2,
+            pc_in_words  => pc_in_words,
+            operator     => operator,
+            halt         => halt,
+            result       => result,
+            unknown_oper => unknown_oper
         );
 
     clk_process : process is
@@ -81,6 +84,7 @@ begin
                 input_2   <= std_logic_vector(to_signed(456, 32));
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(0, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_add_instruction") then
@@ -96,6 +100,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(181, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_addi_instruction") then
@@ -111,6 +116,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(181, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_sub_instruction") then
@@ -126,6 +132,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(54, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_sll_instruction") then
@@ -141,6 +148,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(3760, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_slli_instruction") then
@@ -156,6 +164,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(3760, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_slt_instruction") then
@@ -176,6 +185,7 @@ begin
                 input_2   <= std_logic_vector(to_signed(98, 32));
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(0, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_slti_instruction") then
@@ -196,6 +206,7 @@ begin
                 input_2   <= std_logic_vector(to_signed(98, 32));
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(0, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_sltu_instruction") then
@@ -216,6 +227,7 @@ begin
                 input_2   <= std_logic_vector(to_signed(98, 32));
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(0, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_sltiu_instruction") then
@@ -236,6 +248,7 @@ begin
                 input_2   <= std_logic_vector(to_signed(98, 32));
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(0, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_xor_instruction") then
@@ -251,6 +264,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(72, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_xori_instruction") then
@@ -266,6 +280,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(72, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_srl_instruction") then
@@ -281,6 +296,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(333, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_srli_instruction") then
@@ -296,6 +312,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(333, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_sra_instruction") then
@@ -311,6 +328,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(333, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_srai_instruction") then
@@ -326,6 +344,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(-2, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_or_instruction") then
@@ -341,6 +360,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(205, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_ori_instruction") then
@@ -356,6 +376,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(205, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_and_instruction") then
@@ -371,6 +392,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(133, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_andi_instruction") then
@@ -386,6 +408,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(133, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_lw_instruction") then
@@ -401,6 +424,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(181, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_lb_instruction") then
@@ -416,6 +440,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(181, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_lbu_instruction") then
@@ -431,6 +456,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(181, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_lh_instruction") then
@@ -446,6 +472,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(181, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_lhu_instruction") then
@@ -461,6 +488,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(181, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_sw_instruction") then
@@ -476,6 +504,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(181, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_sb_instruction") then
@@ -491,6 +520,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(181, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_sh_instruction") then
@@ -506,6 +536,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(181, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_beq_instruction") then
@@ -525,6 +556,7 @@ begin
                 input_2   <= std_logic_vector(to_signed(85, 32));
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(0, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_bne_instruction") then
@@ -544,6 +576,7 @@ begin
                 input_2   <= std_logic_vector(to_signed(103, 32));
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(0, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_blt_instruction") then
@@ -563,6 +596,7 @@ begin
                 input_2   <= std_logic_vector(to_signed(49, 32));
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(0, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_bge_instruction") then
@@ -582,6 +616,7 @@ begin
                 input_2   <= std_logic_vector(to_signed(51, 32));
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(0, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_bltu_instruction") then
@@ -601,6 +636,7 @@ begin
                 input_2   <= std_logic_vector(to_signed(49, 32));
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(0, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_bgeu_instruction") then
@@ -620,39 +656,42 @@ begin
                 input_2   <= std_logic_vector(to_signed(51, 32));
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(0, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_jal_instruction") then
                 info("--------------------------------------------------------------------------------");
                 info("TEST CASE: test_jal_instruction");
                 info("--------------------------------------------------------------------------------");
-                reset     <= '1';
-                enable    <= '1';
-                input_1   <= std_logic_vector(to_signed(24, 32));
-                input_2   <= std_logic_vector(to_signed(157, 32));
-                pc_in     <= std_logic_vector(to_signed(100, 32));
-                operator  <= JAL;
+                reset       <= '1';
+                enable      <= '1';
+                input_1     <= std_logic_vector(to_signed(24, 32));
+                input_2     <= std_logic_vector(to_signed(157, 32));
+                pc_in_words <= std_logic_vector(to_signed(100, 32));
+                operator    <= JAL;
                 wait for CLK_PERIOD * 2;
-                reset     <= '0';
+                reset       <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(404, 32)));
-                check_sig <= 1;
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
+                check_sig   <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_jalr_instruction") then
                 info("--------------------------------------------------------------------------------");
                 info("TEST CASE: test_jalr_instruction");
                 info("--------------------------------------------------------------------------------");
-                reset     <= '1';
-                enable    <= '1';
-                input_1   <= std_logic_vector(to_signed(24, 32));
-                input_2   <= std_logic_vector(to_signed(157, 32));
-                pc_in     <= std_logic_vector(to_signed(100, 32));
-                operator  <= JAL;
+                reset       <= '1';
+                enable      <= '1';
+                input_1     <= std_logic_vector(to_signed(24, 32));
+                input_2     <= std_logic_vector(to_signed(157, 32));
+                pc_in_words <= std_logic_vector(to_signed(100, 32));
+                operator    <= JAL;
                 wait for CLK_PERIOD * 2;
-                reset     <= '0';
+                reset       <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(404, 32)));
-                check_sig <= 1;
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
+                check_sig   <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_lui_instruction") then
                 info("--------------------------------------------------------------------------------");
@@ -667,23 +706,25 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(157, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_auipc_instruction") then
                 info("--------------------------------------------------------------------------------");
                 info("TEST CASE: test_auipc_instruction");
                 info("--------------------------------------------------------------------------------");
-                reset     <= '1';
-                enable    <= '1';
-                input_1   <= std_logic_vector(to_signed(24, 32));
-                input_2   <= std_logic_vector(to_signed(157, 32));
-                pc_in     <= std_logic_vector(to_signed(100, 32));
-                operator  <= AUIPC;
+                reset       <= '1';
+                enable      <= '1';
+                input_1     <= std_logic_vector(to_signed(24, 32));
+                input_2     <= std_logic_vector(to_signed(157, 32));
+                pc_in_words <= std_logic_vector(to_signed(100, 32));
+                operator    <= AUIPC;
                 wait for CLK_PERIOD * 2;
-                reset     <= '0';
+                reset       <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(557, 32)));
-                check_sig <= 1;
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
+                check_sig   <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_mul_instruction_both_positive") then
                 info("--------------------------------------------------------------------------------");
@@ -698,6 +739,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(1320, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_mul_instruction_both_negative") then
@@ -713,6 +755,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(1320, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_mul_instruction_positive_and_negative") then
@@ -728,6 +771,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(-1320, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_mulh_instruction_both_positive") then
@@ -743,6 +787,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(2, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_mulh_instruction_both_negative") then
@@ -758,6 +803,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(2, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_mulh_instruction_positive_and_negative") then
@@ -773,6 +819,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(-3, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_mulsu_instruction_both_positive") then
@@ -788,6 +835,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(2, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_mulsu_instruction_both_negative") then
@@ -803,6 +851,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(-3, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_mulsu_instruction_positive_and_negative") then
@@ -818,6 +867,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(2, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_mulu_instruction_both_positive") then
@@ -833,6 +883,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(2, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_mulu_instruction_positive_and_negative") then
@@ -848,6 +899,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(1999999997, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_mulu_instruction_both_negative") then
@@ -863,6 +915,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(-765075404, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_div_instruction_both_positive") then
@@ -878,6 +931,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(4, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_div_instruction_both_negative") then
@@ -893,6 +947,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(4, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_div_instruction_positive_and_negative") then
@@ -908,6 +963,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(-4, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_div_instruction_divide_by_zero") then
@@ -923,6 +979,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(-1, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_divu_instruction_both_positive") then
@@ -938,6 +995,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(4, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_divu_instruction_both_negative") then
@@ -953,6 +1011,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(1, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_divu_instruction_positive_and_negative") then
@@ -968,6 +1027,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(858993454, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_divu_instruction_divide_by_zero") then
@@ -983,6 +1043,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(-1, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_rem_instruction_both_positive") then
@@ -998,6 +1059,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(2, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_rem_instruction_both_negative") then
@@ -1013,6 +1075,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(-2, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_rem_instruction_negative_dividend") then
@@ -1028,6 +1091,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(-2, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_rem_instruction_divide_by_zero") then
@@ -1043,6 +1107,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(22, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_rem_instruction_negative_divisor") then
@@ -1058,6 +1123,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(2, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_remu_instruction_both_positive") then
@@ -1073,6 +1139,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(2, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_remu_instruction_both_negative") then
@@ -1088,6 +1155,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(-22, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_remu_instruction_negative_divisor") then
@@ -1103,6 +1171,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(22, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_remu_instruction_negative_dividend") then
@@ -1118,6 +1187,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(4, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_remu_instruction_divide_by_zero") then
@@ -1133,6 +1203,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(22, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_unrecognized_instruction") then
@@ -1148,6 +1219,7 @@ begin
                 reset     <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(0, 32)));
+                check_equal(unknown_oper, std_logic_vector(to_signed(4, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             end if;

@@ -2616,7 +2616,7 @@
     "concurrent_001": {
       "disable": false,
       "fixable": true,
-      "indent_size": 2,
+      "indent_size": 4,
       "indent_style": "spaces",
       "phase": 4,
       "severity": "Error",
@@ -5523,7 +5523,7 @@
       "user_error_message": ""
     },
     "if_030": {
-      "disable": false,
+      "disable": true,
       "fixable": true,
       "indent_size": 2,
       "indent_style": "spaces",
@@ -5533,7 +5533,7 @@
       "user_error_message": ""
     },
     "if_031": {
-      "disable": false,
+      "disable": true,
       "fixable": true,
       "indent_size": 2,
       "indent_style": "spaces",
