@@ -6,15 +6,15 @@ use work.arithmetic_pkg.all;
 
 entity alu is
     port (
-        clk      : in    std_logic;
-        reset    : in    std_logic;
-        enable   : in    std_logic;
-        input_1  : in    std_logic_vector(31 downto 0);
-        input_2  : in    std_logic_vector(31 downto 0);
-        pc_in    : in    std_logic_vector(31 downto 0);
-        operator : in    std_logic_vector(16 downto 0);
-        halt     : in    std_logic;
-        result   : out   std_logic_vector(31 downto 0)
+        clk         : in    std_logic;
+        reset       : in    std_logic;
+        enable      : in    std_logic;
+        input_1     : in    std_logic_vector(31 downto 0);
+        input_2     : in    std_logic_vector(31 downto 0);
+        pc_in_words : in    std_logic_vector(31 downto 0);
+        operator    : in    std_logic_vector(16 downto 0);
+        halt        : in    std_logic;
+        result      : out   std_logic_vector(31 downto 0)
     );
 end entity alu;
 
@@ -126,12 +126,10 @@ begin
 
                     when LW =>
 
-                        -- input_2 is sign extended immediate, is this okay?
                         result <= add_signed(input_1, input_2);
 
                     when SW =>
 
-                        -- input_2 is sign extended immediate, is this okay?
                         result <= add_signed(input_1, input_2);
 
                     when SB =>
@@ -168,11 +166,11 @@ begin
 
                     when JAL =>
 
-                        result <= std_logic_vector(signed(word_addr_to_byte_addr(pc_in)) + to_signed(4, 32));
+                        result <= std_logic_vector(signed(word_addr_to_byte_addr(pc_in_words)) + to_signed(4, 32));
 
                     when JALR =>
 
-                        result <= std_logic_vector(signed(word_addr_to_byte_addr(pc_in)) + to_signed(4, 32));
+                        result <= std_logic_vector(signed(word_addr_to_byte_addr(pc_in_words)) + to_signed(4, 32));
 
                     when LUI =>
 
@@ -180,7 +178,7 @@ begin
 
                     when AUIPC =>
 
-                        result <= std_logic_vector(signed(word_addr_to_byte_addr(pc_in)) + signed(input_2));
+                        result <= std_logic_vector(signed(word_addr_to_byte_addr(pc_in_words)) + signed(input_2));
 
                     when MUL =>
 

@@ -13,43 +13,43 @@ end entity tb_register_file;
 
 architecture tb of tb_register_file is
 
-    signal   clk              : std_logic                     := '0';
-    signal   reset            : std_logic                     := '0';
-    signal   enable           : std_logic                     := '0';
-    signal   rs1              : std_logic_vector(4 downto 0)  := (others => '0');
-    signal   rs2              : std_logic_vector(4 downto 0)  := (others => '0');
-    signal   rd               : std_logic_vector(4 downto 0)  := (others => '0');
-    signal   write            : std_logic                     := '0';
-    signal   write_data       : std_logic_vector(31 downto 0) := (others => '0');
-    signal   trig_reg_dump    : std_logic                     := '0';
-    signal   halt             : std_logic                     := '0';
-    signal   reg_out_1        : std_logic_vector(31 downto 0) := (others => '0');
-    signal   reg_out_2        : std_logic_vector(31 downto 0) := (others => '0');
-    signal   reg_out_uart     : std_logic_vector(31 downto 0) := (others => '0');
-    signal   address_out_uart : std_logic_vector(5 downto 0)  := (others => '0');
-    signal   reg_dump_start   : std_logic                     := '0';
-    signal   check_sig        : natural                       := 0;
-    constant CLK_PERIOD       : time                          := 2 us;
+    signal   clk                    : std_logic                     := '0';
+    signal   reset                  : std_logic                     := '0';
+    signal   enable                 : std_logic                     := '0';
+    signal   rs1                    : std_logic_vector(4 downto 0)  := (others => '0');
+    signal   rs2                    : std_logic_vector(4 downto 0)  := (others => '0');
+    signal   rd                     : std_logic_vector(4 downto 0)  := (others => '0');
+    signal   write                  : std_logic                     := '0';
+    signal   write_data             : std_logic_vector(31 downto 0) := (others => '0');
+    signal   trig_reg_dump          : std_logic                     := '0';
+    signal   halt                   : std_logic                     := '0';
+    signal   reg_out_1              : std_logic_vector(31 downto 0) := (others => '0');
+    signal   reg_out_2              : std_logic_vector(31 downto 0) := (others => '0');
+    signal   reg_out_uart           : std_logic_vector(31 downto 0) := (others => '0');
+    signal   address_out_uart_words : std_logic_vector(5 downto 0)  := (others => '0');
+    signal   reg_dump_start         : std_logic                     := '0';
+    signal   check_sig              : natural                       := 0;
+    constant CLK_PERIOD             : time                          := 2 us;
 
     type memory is array(31 downto 0) of std_logic_vector(31 downto 0);
 
     component register_file is
         port (
-            clk              : in    std_logic;
-            reset            : in    std_logic;
-            enable           : in    std_logic;
-            rs1              : in    std_logic_vector(4 downto 0);
-            rs2              : in    std_logic_vector(4 downto 0);
-            rd               : in    std_logic_vector(4 downto 0);
-            write            : in    std_logic;
-            write_data       : in    std_logic_vector(31 downto 0);
-            trig_reg_dump    : in    std_logic;
-            halt             : in    std_logic;
-            reg_out_1        : out   std_logic_vector(31 downto 0);
-            reg_out_2        : out   std_logic_vector(31 downto 0);
-            reg_out_uart     : out   std_logic_vector(31 downto 0);
-            address_out_uart : out   std_logic_vector(5 downto 0);
-            reg_dump_start   : out   std_logic
+            clk                    : in    std_logic;
+            reset                  : in    std_logic;
+            enable                 : in    std_logic;
+            rs1                    : in    std_logic_vector(4 downto 0);
+            rs2                    : in    std_logic_vector(4 downto 0);
+            rd                     : in    std_logic_vector(4 downto 0);
+            write                  : in    std_logic;
+            write_data             : in    std_logic_vector(31 downto 0);
+            trig_reg_dump          : in    std_logic;
+            halt                   : in    std_logic;
+            reg_out_1              : out   std_logic_vector(31 downto 0);
+            reg_out_2              : out   std_logic_vector(31 downto 0);
+            reg_out_uart           : out   std_logic_vector(31 downto 0);
+            address_out_uart_words : out   std_logic_vector(5 downto 0);
+            reg_dump_start         : out   std_logic
         );
     end component register_file;
 
@@ -57,21 +57,21 @@ begin
 
     register_file_instance : component register_file
         port map (
-            clk              => clk,
-            reset            => reset,
-            enable           => enable,
-            rs1              => rs1,
-            rs2              => rs2,
-            rd               => rd,
-            write            => write,
-            write_data       => write_data,
-            trig_reg_dump    => trig_reg_dump,
-            halt             => halt,
-            reg_out_1        => reg_out_1,
-            reg_out_2        => reg_out_2,
-            reg_out_uart     => reg_out_uart,
-            address_out_uart => address_out_uart,
-            reg_dump_start   => reg_dump_start
+            clk                    => clk,
+            reset                  => reset,
+            enable                 => enable,
+            rs1                    => rs1,
+            rs2                    => rs2,
+            rd                     => rd,
+            write                  => write,
+            write_data             => write_data,
+            trig_reg_dump          => trig_reg_dump,
+            halt                   => halt,
+            reg_out_1              => reg_out_1,
+            reg_out_2              => reg_out_2,
+            reg_out_uart           => reg_out_uart,
+            address_out_uart_words => address_out_uart_words,
+            reg_dump_start         => reg_dump_start
         );
 
     clk_process : process is
@@ -107,7 +107,7 @@ begin
                 check_equal(reg_out_1, std_logic_vector(to_signed(0, 32)));
                 check_equal(reg_out_2, std_logic_vector(to_signed(0, 32)));
                 check_equal(reg_out_uart, std_logic_vector(to_signed(0, 32)));
-                check_equal(address_out_uart, std_logic_vector(to_signed(0, 6)));
+                check_equal(address_out_uart_words, std_logic_vector(to_signed(0, 6)));
                 check_equal(reg_dump_start, '0');
                 check_sig  <= 1;
                 info("===== TEST CASE FINISHED =====");
@@ -181,7 +181,7 @@ begin
                 wait for CLK_PERIOD * 2;
                 check_equal(reg_dump_start, '1');
                 check_equal(reg_out_uart, std_logic_vector(to_signed(123, 32)));
-                check_equal(address_out_uart, std_logic_vector(to_signed(0, 6)));
+                check_equal(address_out_uart_words, std_logic_vector(to_signed(0, 6)));
                 check_sig     <= 1;
                 info("===== TEST CASE FINISHED =====");
             end if;

@@ -2,7 +2,7 @@ add wave \
 sim:/tb_program_counter/clk \
 sim:/tb_program_counter/reset \
 sim:/tb_program_counter/enable \
-sim:/tb_program_counter/address_in \
+sim:/tb_program_counter/address_in_words \
 sim:/tb_program_counter/halt \
-sim:/tb_program_counter/address_out
+sim:/tb_program_counter/address_out_words
 run 100ms

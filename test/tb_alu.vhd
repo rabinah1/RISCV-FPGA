@@ -14,29 +14,29 @@ end entity tb_alu;
 
 architecture tb of tb_alu is
 
-    signal   clk        : std_logic                     := '0';
-    signal   reset      : std_logic                     := '0';
-    signal   enable     : std_logic                     := '0';
-    signal   input_1    : std_logic_vector(31 downto 0) := (others => '0');
-    signal   input_2    : std_logic_vector(31 downto 0) := (others => '0');
-    signal   pc_in      : std_logic_vector(31 downto 0) := (others => '0');
-    signal   operator   : std_logic_vector(16 downto 0) := (others => '0');
-    signal   halt       : std_logic                     := '0';
-    signal   result     : std_logic_vector(31 downto 0) := (others => '0');
-    signal   check_sig  : natural                       := 0;
-    constant CLK_PERIOD : time                          := 2 us;
+    signal   clk         : std_logic                     := '0';
+    signal   reset       : std_logic                     := '0';
+    signal   enable      : std_logic                     := '0';
+    signal   input_1     : std_logic_vector(31 downto 0) := (others => '0');
+    signal   input_2     : std_logic_vector(31 downto 0) := (others => '0');
+    signal   pc_in_words : std_logic_vector(31 downto 0) := (others => '0');
+    signal   operator    : std_logic_vector(16 downto 0) := (others => '0');
+    signal   halt        : std_logic                     := '0';
+    signal   result      : std_logic_vector(31 downto 0) := (others => '0');
+    signal   check_sig   : natural                       := 0;
+    constant CLK_PERIOD  : time                          := 2 us;
 
     component alu is
         port (
-            clk      : in    std_logic;
-            reset    : in    std_logic;
-            enable   : in    std_logic;
-            input_1  : in    std_logic_vector(31 downto 0);
-            input_2  : in    std_logic_vector(31 downto 0);
-            pc_in    : in    std_logic_vector(31 downto 0);
-            operator : in    std_logic_vector(16 downto 0);
-            halt     : in    std_logic;
-            result   : out   std_logic_vector(31 downto 0)
+            clk         : in    std_logic;
+            reset       : in    std_logic;
+            enable      : in    std_logic;
+            input_1     : in    std_logic_vector(31 downto 0);
+            input_2     : in    std_logic_vector(31 downto 0);
+            pc_in_words : in    std_logic_vector(31 downto 0);
+            operator    : in    std_logic_vector(16 downto 0);
+            halt        : in    std_logic;
+            result      : out   std_logic_vector(31 downto 0)
         );
     end component alu;
 
@@ -44,15 +44,15 @@ begin
 
     alu_instance : component alu
         port map (
-            clk      => clk,
-            reset    => reset,
-            enable   => enable,
-            input_1  => input_1,
-            input_2  => input_2,
-            pc_in    => pc_in,
-            operator => operator,
-            halt     => halt,
-            result   => result
+            clk         => clk,
+            reset       => reset,
+            enable      => enable,
+            input_1     => input_1,
+            input_2     => input_2,
+            pc_in_words => pc_in_words,
+            operator    => operator,
+            halt        => halt,
+            result      => result
         );
 
     clk_process : process is
@@ -626,33 +626,33 @@ begin
                 info("--------------------------------------------------------------------------------");
                 info("TEST CASE: test_jal_instruction");
                 info("--------------------------------------------------------------------------------");
-                reset     <= '1';
-                enable    <= '1';
-                input_1   <= std_logic_vector(to_signed(24, 32));
-                input_2   <= std_logic_vector(to_signed(157, 32));
-                pc_in     <= std_logic_vector(to_signed(100, 32));
-                operator  <= JAL;
+                reset       <= '1';
+                enable      <= '1';
+                input_1     <= std_logic_vector(to_signed(24, 32));
+                input_2     <= std_logic_vector(to_signed(157, 32));
+                pc_in_words <= std_logic_vector(to_signed(100, 32));
+                operator    <= JAL;
                 wait for CLK_PERIOD * 2;
-                reset     <= '0';
+                reset       <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(404, 32)));
-                check_sig <= 1;
+                check_sig   <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_jalr_instruction") then
                 info("--------------------------------------------------------------------------------");
                 info("TEST CASE: test_jalr_instruction");
                 info("--------------------------------------------------------------------------------");
-                reset     <= '1';
-                enable    <= '1';
-                input_1   <= std_logic_vector(to_signed(24, 32));
-                input_2   <= std_logic_vector(to_signed(157, 32));
-                pc_in     <= std_logic_vector(to_signed(100, 32));
-                operator  <= JAL;
+                reset       <= '1';
+                enable      <= '1';
+                input_1     <= std_logic_vector(to_signed(24, 32));
+                input_2     <= std_logic_vector(to_signed(157, 32));
+                pc_in_words <= std_logic_vector(to_signed(100, 32));
+                operator    <= JAL;
                 wait for CLK_PERIOD * 2;
-                reset     <= '0';
+                reset       <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(404, 32)));
-                check_sig <= 1;
+                check_sig   <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_lui_instruction") then
                 info("--------------------------------------------------------------------------------");
@@ -673,17 +673,17 @@ begin
                 info("--------------------------------------------------------------------------------");
                 info("TEST CASE: test_auipc_instruction");
                 info("--------------------------------------------------------------------------------");
-                reset     <= '1';
-                enable    <= '1';
-                input_1   <= std_logic_vector(to_signed(24, 32));
-                input_2   <= std_logic_vector(to_signed(157, 32));
-                pc_in     <= std_logic_vector(to_signed(100, 32));
-                operator  <= AUIPC;
+                reset       <= '1';
+                enable      <= '1';
+                input_1     <= std_logic_vector(to_signed(24, 32));
+                input_2     <= std_logic_vector(to_signed(157, 32));
+                pc_in_words <= std_logic_vector(to_signed(100, 32));
+                operator    <= AUIPC;
                 wait for CLK_PERIOD * 2;
-                reset     <= '0';
+                reset       <= '0';
                 wait for CLK_PERIOD * 2;
                 check_equal(result, std_logic_vector(to_signed(557, 32)));
-                check_sig <= 1;
+                check_sig   <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_mul_instruction_both_positive") then
                 info("--------------------------------------------------------------------------------");

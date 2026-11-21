@@ -14,36 +14,38 @@ end entity tb_uart;
 
 architecture tb of tb_uart is
 
-    signal   clk                     : std_logic                     := '0';
-    signal   reset                   : std_logic                     := '0';
-    signal   data_in                 : std_logic                     := '0';
-    signal   data_from_reg_file      : std_logic_vector(31 downto 0) := (others => '0');
-    signal   address_from_reg_file   : std_logic_vector(5 downto 0)  := (others => '0');
-    signal   reg_dump_start          : std_logic                     := '0';
-    signal   data_out                : std_logic                     := '0';
-    signal   halt                    : std_logic                     := '0';
-    signal   write_trig              : std_logic                     := '0';
-    signal   trig_reg_dump           : std_logic                     := '0';
-    signal   data_to_imem            : std_logic_vector(31 downto 0) := (others => '0');
-    signal   address                 : std_logic_vector(31 downto 0) := (others => '0');
-    signal   check_sig               : natural                       := 0;
-    constant CLK_PERIOD              : time                          := 2 us;
-    constant RX_REG_DUMP_WAIT_CYCLES : integer                       := 500000;
+    signal   clk                         : std_logic                     := '0';
+    signal   reset                       : std_logic                     := '0';
+    signal   data_in                     : std_logic                     := '0';
+    signal   data_from_reg_file          : std_logic_vector(31 downto 0) := (others => '0');
+    signal   address_from_reg_file_words : std_logic_vector(5 downto 0)  := (others => '0');
+    signal   reg_dump_start              : std_logic                     := '0';
+    signal   status_reg                  : std_logic_vector(31 downto 0) := (others => '0');
+    signal   data_out                    : std_logic                     := '0';
+    signal   halt                        : std_logic                     := '0';
+    signal   write_trig                  : std_logic                     := '0';
+    signal   trig_reg_dump               : std_logic                     := '0';
+    signal   data_to_imem                : std_logic_vector(31 downto 0) := (others => '0');
+    signal   address_words               : std_logic_vector(31 downto 0) := (others => '0');
+    signal   check_sig                   : natural                       := 0;
+    constant CLK_PERIOD                  : time                          := 2 us;
+    constant RX_REG_DUMP_WAIT_CYCLES     : integer                       := 500000;
 
     component uart is
         port (
-            clk                   : in    std_logic;
-            reset                 : in    std_logic;
-            data_in               : in    std_logic;
-            data_from_reg_file    : in    std_logic_vector(31 downto 0);
-            address_from_reg_file : in    std_logic_vector(5 downto 0);
-            reg_dump_start        : in    std_logic;
-            data_out              : out   std_logic;
-            halt                  : out   std_logic;
-            write_trig            : out   std_logic;
-            trig_reg_dump         : out   std_logic;
-            data_to_imem          : out   std_logic_vector(31 downto 0);
-            address               : out   std_logic_vector(31 downto 0)
+            clk                         : in    std_logic;
+            reset                       : in    std_logic;
+            data_in                     : in    std_logic;
+            data_from_reg_file          : in    std_logic_vector(31 downto 0);
+            address_from_reg_file_words : in    std_logic_vector(5 downto 0);
+            reg_dump_start              : in    std_logic;
+            status_reg                  : in    std_logic_vector(31 downto 0);
+            data_out                    : out   std_logic;
+            halt                        : out   std_logic;
+            write_trig                  : out   std_logic;
+            trig_reg_dump               : out   std_logic;
+            data_to_imem                : out   std_logic_vector(31 downto 0);
+            address_words               : out   std_logic_vector(31 downto 0)
         );
     end component uart;
 
@@ -51,18 +53,19 @@ begin
 
     uart_instance : component uart
         port map (
-            clk                   => clk,
-            reset                 => reset,
-            data_in               => data_in,
-            data_from_reg_file    => data_from_reg_file,
-            address_from_reg_file => address_from_reg_file,
-            reg_dump_start        => reg_dump_start,
-            data_out              => data_out,
-            halt                  => halt,
-            write_trig            => write_trig,
-            trig_reg_dump         => trig_reg_dump,
-            data_to_imem          => data_to_imem,
-            address               => address
+            clk                         => clk,
+            reset                       => reset,
+            data_in                     => data_in,
+            data_from_reg_file          => data_from_reg_file,
+            address_from_reg_file_words => address_from_reg_file_words,
+            reg_dump_start              => reg_dump_start,
+            status_reg                  => status_reg,
+            data_out                    => data_out,
+            halt                        => halt,
+            write_trig                  => write_trig,
+            trig_reg_dump               => trig_reg_dump,
+            data_to_imem                => data_to_imem,
+            address_words               => address_words
         );
 
     clk_process : process is
@@ -102,7 +105,7 @@ begin
                 check_equal(write_trig, '0');
                 check_equal(trig_reg_dump, '0');
                 check_equal(data_to_imem, std_logic_vector(to_signed(0, 32)));
-                check_equal(address, std_logic_vector(to_signed(0, 32)));
+                check_equal(address_words, std_logic_vector(to_signed(0, 32)));
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_rx_idle_state_when_halt_counter_is_zero") then
@@ -120,8 +123,8 @@ begin
                 wait for CLK_PERIOD * 2;
                 check_equal(halt, '0');
                 check_equal(write_trig, '0');
-                check_equal(address, std_logic_vector(to_signed(0, 32)));
-                check_equal(trig_reg_dump, '0');
+                check_equal(address_words, std_logic_vector(to_signed(0, 32)));
+                check_equal(trig_reg_dump, '1');
                 check_sig             <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_rx_idle_state_when_halt_counter_is_above_zero_and_control_byte_is_one") then
@@ -250,6 +253,7 @@ begin
                 rx_state  <= force start;
                 wait for CLK_PERIOD * 2;
                 check_equal(write_trig, '0');
+                check_equal(trig_reg_dump, '0');
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_rx_data_reception") then
@@ -265,6 +269,7 @@ begin
                 wait for CLK_PERIOD;
                 check_equal(write_trig, '0');
                 check_equal(packet(0), '1');
+                check_equal(trig_reg_dump, '0');
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             elsif run("test_rx_data_reception_cycle_below_threshold") then
@@ -280,6 +285,7 @@ begin
                 wait for CLK_PERIOD;
                 check_equal(write_trig, '0');
                 check_equal(packet(0), '0');
+                check_equal(trig_reg_dump, '0');
                 check_sig <= 1;
                 info("===== TEST CASE FINISHED =====");
             end if;

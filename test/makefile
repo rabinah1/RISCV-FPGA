@@ -35,3 +35,4 @@ check:
 
 clean:
 	@rm -rf vunit_out
+	@rm -rf __pycache__
