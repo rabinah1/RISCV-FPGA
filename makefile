@@ -33,6 +33,7 @@ load:
 	@$(MAKE) -C $(SRC_DIR) load
 
 check:
+	@pytest
 	@$(MAKE) -C $(TEST_DIR) check
 
 clean:
